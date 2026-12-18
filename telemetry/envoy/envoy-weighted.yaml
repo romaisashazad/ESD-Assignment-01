@@ -21,17 +21,17 @@ static_resources:
                 json_format:
                   '@timestamp': '%START_TIME%'
                   service.name: envoy
-                  log.type: envoy_access
-                  interface: http
+                  envoy.log_type: access
+                  envoy.interface: http
                   request.id: '%REQ(X-REQUEST-ID)%'
                   replica: '%RESP(X-REPLICA)%'
-                  upstream.host: '%UPSTREAM_HOST%'
-                  upstream.cluster: '%UPSTREAM_CLUSTER%'
-                  http.method: '%REQ(:METHOD)%'
-                  url.path: '%REQ(:PATH)%'
-                  http.status_code: '%RESPONSE_CODE%'
-                  grpc.status: '%GRPC_STATUS%'
-                  duration.ms: '%DURATION%'
+                  envoy.upstream_host: '%UPSTREAM_HOST%'
+                  envoy.upstream_cluster: '%UPSTREAM_CLUSTER%'
+                  envoy.method: '%REQ(:METHOD)%'
+                  envoy.path: '%REQ(:PATH)%'
+                  envoy.status: '%RESPONSE_CODE%'
+                  envoy.grpc_status: '%GRPC_STATUS%'
+                  envoy.duration_ms: '%DURATION%'
           route_config:
             name: http_route
             virtual_hosts:
@@ -67,17 +67,17 @@ static_resources:
                 json_format:
                   '@timestamp': '%START_TIME%'
                   service.name: envoy
-                  log.type: envoy_access
-                  interface: grpc
+                  envoy.log_type: access
+                  envoy.interface: grpc
                   request.id: '%REQ(X-REQUEST-ID)%'
                   replica: '%RESP(X-REPLICA)%'
-                  upstream.host: '%UPSTREAM_HOST%'
-                  upstream.cluster: '%UPSTREAM_CLUSTER%'
-                  http.method: '%REQ(:METHOD)%'
-                  url.path: '%REQ(:PATH)%'
-                  http.status_code: '%RESPONSE_CODE%'
-                  grpc.status: '%GRPC_STATUS%'
-                  duration.ms: '%DURATION%'
+                  envoy.upstream_host: '%UPSTREAM_HOST%'
+                  envoy.upstream_cluster: '%UPSTREAM_CLUSTER%'
+                  envoy.method: '%REQ(:METHOD)%'
+                  envoy.path: '%REQ(:PATH)%'
+                  envoy.status: '%RESPONSE_CODE%'
+                  envoy.grpc_status: '%GRPC_STATUS%'
+                  envoy.duration_ms: '%DURATION%'
           codec_type: HTTP2
           route_config:
             name: grpc_route
