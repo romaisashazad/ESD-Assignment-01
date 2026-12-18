@@ -1,6 +1,6 @@
 # QR Service: Observability (A1), then HTTP API, gRPC and Metrics (A2)
 
-A Flask service that turns text or a URL into a QR code, plus a gRPC version of the same operation, with Prometheus metrics, structured JSON logs and a monitoring stack (Prometheus, Grafana, Node Exporter, Filebeat, Elasticsearch, Kibana). The Assignment 1 report is `REPORT.pdf`; the Assignment 2 report is `REPORT-A2.pdf`.
+A Flask service that turns text or a URL into a QR code, plus a gRPC version of the same operation, with Prometheus metrics, structured JSON logs and a monitoring stack (Prometheus, Grafana, Node Exporter, Filebeat, Elasticsearch, Kibana). The Assignment 1 report is `REPORT.pdf`; the Assignment 2 report is `REPORT-A2.pdf`. **Assignment 3** (three replicas behind Envoy, load balancing policies, health checks) is described in the next section; its report is `REPORT-A3.pdf`.
 
 ## Requirements
 
@@ -11,20 +11,113 @@ A Flask service that turns text or a URL into a QR code, plus a gRPC version of 
 
 ```powershell
 docker compose up -d --build
-docker compose ps        # 8 containers should be Up
+docker compose ps        # 10 containers should be Up: qr-app-1/2/3, envoy, prometheus, grafana, node-exporter, elasticsearch, kibana, filebeat
 ```
 
 | Service | URL / port |
 |---|---|
 | HTTP QR service | http://localhost:5000 |
 | gRPC QR service | localhost:50051 |
-| gRPC service metrics | http://localhost:8000/metrics |
-| Prometheus | http://localhost:9090 (targets: qr-service, qr-grpc-service, node-exporter) |
+| Envoy admin (cluster health, stats) | http://localhost:9901/clusters |
+| Prometheus | http://localhost:9090 (targets: 3 qr-service, 3 qr-grpc-service, envoy, node-exporter) |
 | Grafana | http://localhost:3001 (admin / admin; the dashboard loads automatically) |
 | Kibana | http://localhost:5601 |
 | Elasticsearch | http://localhost:9200 |
 
 **Kibana setup (one time):** **Stack Management → Saved objects → Import**, choose `telemetry/kibana/saved-objects.ndjson`.
+
+## Assignment 3: load balancing and observability
+
+Three identical replicas (A = `qr-app-1`, B = `qr-app-2`, C = `qr-app-3`) run behind **Envoy**, the only entry point (HTTP on 5000, gRPC on 50051). Each replica is one container image that runs both the Flask HTTP service and the gRPC service. The replicas are not published to the host.
+
+```
+ client ──HTTP :5000──►┐                      ┌─► replica A  (HTTP 5000, gRPC 50051, /metrics 5000 and 8000)
+ client ──gRPC :50051─►├─► Envoy ─ policy ───►├─► replica B
+                       │  (JSON access log)   └─► replica C
+                       │                              │ shared SQLite volume qr-data (QR codes, idempotency records)
+ Prometheus ── scrapes A, B, C and Envoy:9901 directly (not through Envoy's balanced route)
+ Filebeat ──► Elasticsearch ──► Kibana   (Envoy access log + replica logs, joined on request.id)
+```
+
+**Shared and per-replica state**
+
+| State | Where it lives | Why it matters |
+|---|---|---|
+| QR code records | Shared SQLite file on volume `qr-data` | Any replica can serve a read for a QR code another replica created. |
+| Idempotency records | Same shared database | A retry with the same `Idempotency-Key` returns the stored result even if it lands on a different replica, so duplicates are still prevented. If this were per-replica memory, a retry that reached another replica would create a second QR code. |
+| Rate-limit counters | **Per replica, in memory** (sliding window per client IP) | The effective limit is multiplied by the number of replicas the client is spread across (30 per 10 s becomes up to 90). A shared store (for example Redis) would be needed for one exact global limit. |
+
+The replica identifier appears as `replica` in every JSON log line, as the metric `qr_replica_info{replica}`, as the HTTP response header `X-Replica` and as the gRPC initial metadata `x-replica`. Prometheus also adds a `replica` label per scrape target. Envoy creates `x-request-id` for every request; the replicas log it as `request.id`, so one Kibana search on a request ID returns the Envoy event and the replica's event together.
+
+### Run it
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Links and ports: `docs/LINKS.md`. Dashboard: Grafana, **A3 Load Balancing** (exported file: `telemetry/grafana/dashboards/a3-load-balancing.json`). Prometheus uses a 1-minute window for rates and p50/p95.
+
+**Choose the Envoy policy** (the script recreates Envoy so the new file is always loaded):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\envoy-mode.ps1 -Mode a-only          # Parts A and B baseline: everything to A
+powershell -ExecutionPolicy Bypass -File .\scripts\envoy-mode.ps1 -Mode rr              # Part C: equal round robin over A, B, C
+powershell -ExecutionPolicy Bypass -File .\scripts\envoy-mode.ps1 -Mode weighted        # weights 2:1:1
+powershell -ExecutionPolicy Bypass -File .\scripts\envoy-mode.ps1 -Mode least-request   # least request
+powershell -ExecutionPolicy Bypass -File .\scripts\envoy-mode.ps1 -Mode health          # round robin + active health checks
+```
+
+The Envoy files are generated from `envoy-a-only.yaml` by `telemetry/envoy/generate.py` (`python generate.py`). Health check settings: HTTP `GET /health` on port 5000, interval 2 s, timeout 1 s, 2 failures to mark unhealthy, 2 successes to mark healthy; DNS refresh 30 s so the health check, not Docker DNS, removes a stopped replica. The gRPC listener uses `codec_type: HTTP2`, so Envoy balances each call.
+
+**Fixed-rate test client** (open loop: it sends on schedule and does not wait for replies; retries are off). The HTTP operation is `GET /v1/qr-codes/{id}`; the gRPC operation is `CreateQrCode` replayed with the same idempotency key (a read of the stored result).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\loadgen.ps1 -Interface http -Rate 20 -Duration 60
+powershell -ExecutionPolicy Bypass -File .\scripts\loadgen.ps1 -Interface grpc -Rate 20 -Duration 60
+```
+
+It prints target and actual rate, requests sent, successes, failures and client p50/p95 as JSON.
+
+### Experiments (Part D)
+
+All experiments, both interfaces, in one go (about 15 minutes; results are written to `docs\results\`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\part-d.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\failure-detail.ps1     # removal and recovery timing from the Envoy logs
+```
+
+By hand, if you want to repeat one experiment:
+
+```powershell
+# Weighted 2:1:1
+envoy-mode.ps1 -Mode weighted ; loadgen.ps1 -Interface http -Rate 20 -Duration 60
+
+# Slow replica: add a 300 ms delay to B, run round robin, then least request, then remove the delay
+.\scripts\delay.ps1 -Replica B -Ms 300
+envoy-mode.ps1 -Mode rr             ; loadgen.ps1 -Interface http -Rate 20 -Duration 60
+envoy-mode.ps1 -Mode least-request  ; loadgen.ps1 -Interface http -Rate 20 -Duration 60
+.\scripts\delay.ps1 -Replica B -Ms 0
+
+# Failure and recovery: start the load (90 s) in one window, and in another window run
+envoy-mode.ps1 -Mode health
+.\scripts\fail-b.ps1 -StopAfter 20 -DownFor 30     # docker stop qr-app-2, then docker start qr-app-2
+```
+
+**Recovery to normal** after any experiment:
+
+```powershell
+.\scripts\delay.ps1 -Replica B -Ms 0
+docker start qr-app-1 qr-app-2 qr-app-3
+powershell -ExecutionPolicy Bypass -File .\scripts\envoy-mode.ps1 -Mode rr
+```
+
+(Use `docker compose down`, never `down -v`, unless you want to delete the stored metrics and logs.)
+
+The delay works through a file inside the container (`/tmp/a3_delay_ms`, read on every request or call by `services/common/delay.py`), so it can be switched on and off without a restart. Health checks and `/metrics` are never delayed.
+
+**Log search (Kibana → Discover, data view `qr-service-logs`):** `request.id:"<id>" and (service.name:"qr-service" or (service.name:"envoy" and envoy.interface:"http"))` for HTTP, and the same with `qr-grpc-service` and `envoy.interface:"grpc"` for gRPC. If the data view is missing, create it with index pattern `qr-service-logs-*` and time field `@timestamp`.
 
 ## HTTP API
 
@@ -110,4 +203,4 @@ After `down -v`, the Grafana dashboard comes back on the next start, but the Kib
 
 ## Reused work
 
-The gRPC structure follows the course gRPC workshop notes (`GRPC.md`). The observability stack, request-ID logging and fault injection come from Assignment 1 (earlier commits in this repository).
+The gRPC structure follows the course gRPC workshop notes (`GRPC.md`). The three-replica layout, Envoy configuration and load tests are new in Assignment 3; the metrics, logging, Kibana and Grafana setup are reused from Assignments 1 and 2. The observability stack, request-ID logging and fault injection come from Assignment 1 (earlier commits in this repository).
