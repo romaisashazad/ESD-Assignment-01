@@ -1,0 +1,8 @@
+e1-weighted-http: A=600 (50%)  B=301 (25%)  C=300 (25%)  [Envoy access-log lines: 1201]
+e1-weighted-grpc: A=601 (50%)  B=300 (25%)  C=300 (25%)  [Envoy access-log lines: 1201]
+e2-rr-delay-http: A=400 (33%)  B=401 (33%)  C=400 (33%)  [Envoy access-log lines: 1201]
+e2-rr-delay-grpc: A=400 (33%)  B=400 (33%)  C=401 (33%)  [Envoy access-log lines: 1201]
+e2-lr-delay-http: A=527 (44%)  B=191 (16%)  C=483 (40%)  [Envoy access-log lines: 1201]
+e2-lr-delay-grpc: A=471 (39%)  B=210 (17%)  C=520 (43%)  [Envoy access-log lines: 1201]
+e3-failure-http: A=709 (41%)  B=291 (17%)  C=710 (42%)  [Envoy access-log lines: 1710]
+e3-failure-grpc: A=793 (45%)  B=179 (10%)  C=793 (45%)  [Envoy access-log lines: 1765]

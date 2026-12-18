@@ -1,0 +1,2 @@
+e3-failure-http: A=728 (41%)  B=303 (17%)  C=730 (41%)  [Envoy access-log lines: 1761]
+e3-failure-grpc: A=783 (44%)  B=196 (11%)  C=782 (44%)  [Envoy access-log lines: 1761]

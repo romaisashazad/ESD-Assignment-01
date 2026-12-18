@@ -1,0 +1,17 @@
+{
+  "interface": "grpc",
+  "target_rate_rps": 20.0,
+  "duration_s": 60.0,
+  "actual_send_rate_rps": 20.02,
+  "requests_sent": 1200,
+  "successes": 1200,
+  "failures": 0,
+  "client_p50_ms": 6.4,
+  "client_p95_ms": 307.4,
+  "outcomes": {
+    "OK": 1200
+  },
+  "started_at_utc": "07:53:20",
+  "ended_at_utc": "07:54:20"
+}
+

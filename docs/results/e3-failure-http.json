@@ -1,0 +1,19 @@
+{
+  "interface": "http",
+  "target_rate_rps": 20.0,
+  "duration_s": 90.0,
+  "actual_send_rate_rps": 20.01,
+  "requests_sent": 1800,
+  "successes": 1760,
+  "failures": 40,
+  "client_p50_ms": 6.3,
+  "client_p95_ms": 12.4,
+  "outcomes": {
+    "200": 1760,
+    "503": 40
+  },
+  "started_at_utc": "08:03:19",
+  "ended_at_utc": "08:04:49"
+}
+
+
