@@ -102,7 +102,7 @@ services:
     image: docker.elastic.co/beats/filebeat:8.15.0
     container_name: filebeat
     user: root
-    command: ["--strict.perms=false"]
+    command: ["-e", "--strict.perms=false"]   # -e prints Filebeat's own log to docker logs
     volumes:
       - ./telemetry/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
