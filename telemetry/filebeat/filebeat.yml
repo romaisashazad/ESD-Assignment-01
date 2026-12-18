@@ -13,10 +13,10 @@ filebeat.inputs:
           when:
             not:
               or:
+                - regexp:
+                    container.name: "^qr-app-[0-9]+$"
                 - equals:
-                    container.name: "qr-service"
-                - equals:
-                    container.name: "qr-grpc-service"
+                    container.name: "envoy"
 
 output.elasticsearch:
   hosts: ["http://elasticsearch:9200"]

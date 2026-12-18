@@ -4,10 +4,20 @@ global:
 scrape_configs:
   - job_name: 'qr-service'
     static_configs:
-      - targets: ['qr-service:5000']
+      - targets: ['qr-app-1:5000']
+        labels: { replica: A }
+      - targets: ['qr-app-2:5000']
+        labels: { replica: B }
+      - targets: ['qr-app-3:5000']
+        labels: { replica: C }
   - job_name: 'qr-grpc-service'
     static_configs:
-      - targets: ['qr-grpc-service:8000']
+      - targets: ['qr-app-1:8000']
+        labels: { replica: A }
+      - targets: ['qr-app-2:8000']
+        labels: { replica: B }
+      - targets: ['qr-app-3:8000']
+        labels: { replica: C }
 
   - job_name: 'node-exporter'
     static_configs:

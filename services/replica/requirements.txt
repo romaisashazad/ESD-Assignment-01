@@ -1,0 +1,6 @@
+flask==3.0.3
+qrcode==7.4.2
+Pillow==10.4.0
+prometheus-client==0.20.0
+grpcio==1.66.2
+protobuf==5.29.6

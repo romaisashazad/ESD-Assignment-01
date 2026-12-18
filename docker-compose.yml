@@ -1,15 +1,17 @@
-services:  
-  qr-service:
+name: qr
+
+services:
+  # One replica = HTTP (5000) + gRPC (50051) + metrics (8000) in one container.
+  # Three copies run side by side: qr-app-1 (A), qr-app-2 (B), qr-app-3 (C).
+  app:
     build:
       context: ./services
-      dockerfile: qr-service/Dockerfile
-    container_name: qr-service
-    ports:
-      - "5000:5000"
+      dockerfile: replica/Dockerfile
+    deploy:
+      replicas: 3
     restart: unless-stopped
     volumes:
       - qr-data:/data
-
     labels:
       - "co.elastic.logs/enabled=true"
     logging:
@@ -20,24 +22,19 @@ services:
     environment:
       - DEMO_REQUEST_ID_LABEL=${DEMO_REQUEST_ID_LABEL:-false}
 
-  qr-grpc-service:
-    build:
-      context: ./services
-      dockerfile: grpc-service/Dockerfile
-    container_name: qr-grpc-service
-    ports:
-      - "50051:50051"
-      - "8000:8000"
-    restart: unless-stopped
+  # The only door into the app: HTTP on 5000, gRPC on 50051.
+  envoy:
+    image: envoyproxy/envoy:v1.31-latest
+    container_name: envoy
     volumes:
-      - qr-data:/data
-    labels:
-      - "co.elastic.logs/enabled=true"
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+      - ./telemetry/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+    ports:
+      - "5000:5000"
+      - "50051:50051"
+      - "9901:9901"
+    depends_on:
+      - app
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:latest
@@ -112,7 +109,6 @@ services:
       - filebeat-data:/usr/share/filebeat/data
     depends_on:
       - elasticsearch
-      - qr-service
     restart: unless-stopped
     
 volumes:
