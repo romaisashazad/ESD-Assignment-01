@@ -1,4 +1,5 @@
 # Part A: Envoy is the single entry point. Everything goes to replica A only.
+# Part B: every request is written as one JSON line on stdout (the access log).
 static_resources:
   listeners:
     - name: http_listener
@@ -10,6 +11,25 @@ static_resources:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: http
                 generate_request_id: true
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format:
+                        json_format:
+                          "@timestamp": "%START_TIME%"
+                          service.name: envoy
+                          log.type: envoy_access
+                          interface: http
+                          request.id: "%REQ(X-REQUEST-ID)%"
+                          replica: "%RESP(X-REPLICA)%"
+                          upstream.host: "%UPSTREAM_HOST%"
+                          upstream.cluster: "%UPSTREAM_CLUSTER%"
+                          http.method: "%REQ(:METHOD)%"
+                          url.path: "%REQ(:PATH)%"
+                          http.status_code: "%RESPONSE_CODE%"
+                          grpc.status: "%GRPC_STATUS%"
+                          duration.ms: "%DURATION%"
                 route_config:
                   name: http_route
                   virtual_hosts:
@@ -31,6 +51,25 @@ static_resources:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: grpc
                 generate_request_id: true
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format:
+                        json_format:
+                          "@timestamp": "%START_TIME%"
+                          service.name: envoy
+                          log.type: envoy_access
+                          interface: grpc
+                          request.id: "%REQ(X-REQUEST-ID)%"
+                          replica: "%RESP(X-REPLICA)%"
+                          upstream.host: "%UPSTREAM_HOST%"
+                          upstream.cluster: "%UPSTREAM_CLUSTER%"
+                          http.method: "%REQ(:METHOD)%"
+                          url.path: "%REQ(:PATH)%"
+                          http.status_code: "%RESPONSE_CODE%"
+                          grpc.status: "%GRPC_STATUS%"
+                          duration.ms: "%DURATION%"
                 codec_type: AUTO
                 route_config:
                   name: grpc_route

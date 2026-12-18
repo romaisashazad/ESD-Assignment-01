@@ -19,6 +19,12 @@ scrape_configs:
       - targets: ['qr-app-3:8000']
         labels: { replica: C }
 
+  # Envoy's own numbers, scraped directly (not through the balanced route).
+  - job_name: 'envoy'
+    metrics_path: /stats/prometheus
+    static_configs:
+      - targets: ['envoy:9901']
+
   - job_name: 'node-exporter'
     static_configs:
       - targets: ['node-exporter:9100']

@@ -1,0 +1,666 @@
+{
+ "uid": "a3-load-balancing",
+ "title": "A3 Load Balancing",
+ "tags": [
+  "a3"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "5s",
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "timeseries",
+   "title": "HTTP: request rate per replica",
+   "description": "Requests per second, 1 minute window.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (replica) (rate(http_requests_total{job=\"qr-service\",route!=\"/health\"}[1m]))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "gRPC: request rate per replica",
+   "description": "Requests per second, 1 minute window.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (replica) (rate(grpc_server_calls_total{job=\"qr-grpc-service\"}[1m]))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 0
+   }
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "HTTP: share of total traffic",
+   "description": "Each replica's rate divided by the total rate of all replicas.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "100 * sum by (replica) (rate(http_requests_total{job=\"qr-service\",route!=\"/health\"}[1m])) / scalar(sum(rate(http_requests_total{job=\"qr-service\",route!=\"/health\"}[1m])))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+   }
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "gRPC: share of total traffic",
+   "description": "Each replica's rate divided by the total rate of all replicas.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "100 * sum by (replica) (rate(grpc_server_calls_total{job=\"qr-grpc-service\"}[1m])) / scalar(sum(rate(grpc_server_calls_total{job=\"qr-grpc-service\"}[1m])))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "HTTP: active requests",
+   "description": "Requests being handled at the moment Prometheus looked (every 5 s).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (replica) (http_in_flight{job=\"qr-service\"})",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 16
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "gRPC: active requests",
+   "description": "Requests being handled at the moment Prometheus looked (every 5 s).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (replica) (grpc_server_in_flight{job=\"qr-grpc-service\"})",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 16
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "HTTP: p50 response time (1 min window)",
+   "description": "Median time inside the replica, over the last 1 minute.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, replica) (rate(http_request_duration_seconds_bucket{job=\"qr-service\"}[1m])))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 24
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "gRPC: p50 response time (1 min window)",
+   "description": "Median time inside the replica, over the last 1 minute.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, replica) (rate(grpc_server_call_duration_seconds_bucket{job=\"qr-grpc-service\"}[1m])))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 24
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "HTTP: p95 response time (1 min window)",
+   "description": "95% of calls were faster than this, over the last 1 minute.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, replica) (rate(http_request_duration_seconds_bucket{job=\"qr-service\"}[1m])))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 32
+   }
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "gRPC: p95 response time (1 min window)",
+   "description": "95% of calls were faster than this, over the last 1 minute.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, replica) (rate(grpc_server_call_duration_seconds_bucket{job=\"qr-grpc-service\"}[1m])))",
+     "legendFormat": "replica {{replica}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 32
+   }
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "HTTP: errors by status",
+   "description": "Failed requests per second by status code.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (replica, status) (rate(http_requests_total{job=\"qr-service\",status=~\"[45]..\"}[1m]))",
+     "legendFormat": "replica {{replica}} {{status}}{{code}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 40
+   }
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "gRPC: errors by status",
+   "description": "Failed requests per second by status code.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (replica, code) (rate(grpc_server_calls_total{job=\"qr-grpc-service\",code!=\"OK\"}[1m]))",
+     "legendFormat": "replica {{replica}} {{status}}{{code}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 40
+   }
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "Envoy: upstream requests per second, by cluster",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_total[1m]))",
+     "legendFormat": "{{envoy_cluster_name}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 48
+   }
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "Envoy: active upstream requests, by cluster",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "cfz1xido4kirkc"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "cfz1xido4kirkc"
+     },
+     "expr": "sum by (envoy_cluster_name) (envoy_cluster_upstream_rq_active)",
+     "legendFormat": "{{envoy_cluster_name}}"
+    }
+   ],
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 48
+   }
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ },
+ "editable": true
+}
