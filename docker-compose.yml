@@ -27,7 +27,8 @@ services:
     image: envoyproxy/envoy:v1.31-latest
     container_name: envoy
     volumes:
-      - ./telemetry/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      # Which Envoy config runs is chosen with ENVOY_CONFIG (default: round robin). See scripts/envoy-mode.ps1.
+      - ./telemetry/envoy/${ENVOY_CONFIG:-envoy-rr.yaml}:/etc/envoy/envoy.yaml:ro
     ports:
       - "5000:5000"
       - "50051:50051"
