@@ -22,6 +22,8 @@ from common import qrcore
 PORT = int(os.environ.get("GRPC_PORT", "50051"))
 METRICS_PORT = int(os.environ.get("METRICS_PORT", "8000"))
 METHOD = "CreateQrCode"
+# Which replica is this? start.sh sets REPLICA_ID to A, B or C.
+REPLICA = os.environ.get("REPLICA_ID", "unknown")
 
 # --- Metrics (measured on the server, inside the handler) ---
 # Labels are bounded: method has one value per RPC defined in qr.proto, code is a gRPC status name.
@@ -38,6 +40,9 @@ grpc_server_in_flight = Gauge(
 qr_idempotent_replays_total = Counter(
     "qr_idempotent_replays_total",
     "Requests answered from storage because the Idempotency-Key was already used")
+
+qr_replica_info = Gauge("qr_replica_info", "Always 1. Says which replica this is.", ["replica"])
+qr_replica_info.labels(replica=REPLICA).set(1)
 
 # Create every series up front so dashboards show 0 instead of "No data".
 for _code in ("OK", "INVALID_ARGUMENT", "FAILED_PRECONDITION", "INTERNAL"):
@@ -62,6 +67,7 @@ def log_event(level, message, **fields):
     entry = {
         "@timestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()) + "Z",
         "service.name": "qr-grpc-service",
+        "replica": REPLICA,
         "log.level": level,
         "message": message,
     }
@@ -87,7 +93,8 @@ class QRService(qr_pb2_grpc.QRServiceServicer):
         # Metadata keys are lower-case. The same ID is logged here and sent back.
         md = dict(context.invocation_metadata())
         request_id = md.get("x-request-id") or str(uuid.uuid4())
-        context.send_initial_metadata((("x-request-id", request_id),))
+        # x-replica lets Envoy log which replica answered.
+        context.send_initial_metadata((("x-request-id", request_id), ("x-replica", REPLICA)))
         start = time.time()
         fields = {"grpc.method": "/qr.v1.QRService/CreateQrCode", "request.id": request_id}
 

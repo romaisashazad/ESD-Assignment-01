@@ -15,6 +15,9 @@ from werkzeug.exceptions import HTTPException
 
 from common import qrcore
 
+# Which replica is this? start.sh sets REPLICA_ID to A, B or C.
+REPLICA = os.environ.get("REPLICA_ID", "unknown")
+
 app = Flask(__name__)
 
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # bodies over 16 KB get a 413 error
@@ -24,10 +27,22 @@ app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # bodies over 16 KB get a 413 erro
 @app.before_request
 def assign_request_id():
     g.request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    # A3: time every request and count the ones in progress (not the Prometheus scrape itself).
+    g.start = time.time()
+    g.counted = request.path != "/metrics"
+    if g.counted:
+        http_in_flight.inc()
 
 @app.after_request
 def after(resp):
     resp.headers["X-Request-ID"] = g.request_id
+    resp.headers["X-Replica"] = REPLICA  # lets Envoy log which replica answered
+    if getattr(g, "counted", False):
+        g.counted = False
+        http_in_flight.dec()
+        route_ = request.url_rule.rule if request.url_rule else "unmatched"
+        http_request_duration_seconds.labels(method=request.method, route=route_).observe(
+            time.time() - g.start)
     if request.path != "/metrics":
         route = request.url_rule.rule if request.url_rule else "unmatched"
         http_requests_total.labels(method=request.method, route=route,
@@ -51,6 +66,7 @@ def log_event(level, message, **fields):
     entry = {
         "@timestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()) + "Z",
         "service.name": "qr-service",
+        "replica": REPLICA,
         "log.level": level,
         "message": message,
     }
@@ -108,6 +124,15 @@ for r in qrcore.ERROR_CODES + ("internal_error",):
 # A2: every HTTP response by method, route template and status (bounded labels).
 http_requests_total = Counter("http_requests_total", "HTTP responses by method, route and status",
                               ["method", "route", "status"])
+# A3: per-replica view. Active requests and response time, measured inside the replica.
+http_in_flight = Gauge("http_in_flight", "HTTP requests being handled right now")
+http_request_duration_seconds = Histogram(
+    "http_request_duration_seconds", "Time spent handling an HTTP request, in seconds",
+    ["method", "route"],
+    buckets=[0.005, 0.01, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1, 0.15, 0.2,
+             0.3, 0.4, 0.5, 0.75, 1, 2.5, 5, 10])
+qr_replica_info = Gauge("qr_replica_info", "Always 1. Says which replica this is.", ["replica"])
+qr_replica_info.labels(replica=REPLICA).set(1)
 # A2: repeated requests answered from storage because the Idempotency-Key matched.
 qr_idempotent_replays_total = Counter(
     "qr_idempotent_replays_total",
