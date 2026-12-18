@@ -18,6 +18,7 @@ from prometheus_client import Counter, Gauge, Histogram, start_http_server
 import qr_pb2
 import qr_pb2_grpc
 from common import qrcore
+from common.delay import apply_delay
 
 PORT = int(os.environ.get("GRPC_PORT", "50051"))
 METRICS_PORT = int(os.environ.get("METRICS_PORT", "8000"))
@@ -82,6 +83,7 @@ class QRService(qr_pb2_grpc.QRServiceServicer):
         grpc_server_in_flight.labels(method=METHOD).inc()
         start = time.time()
         try:
+            apply_delay()  # A3 Part D: optional fixed delay on this replica (counted in the timers)
             return self._create(request, context, state)
         finally:
             grpc_server_in_flight.labels(method=METHOD).dec()

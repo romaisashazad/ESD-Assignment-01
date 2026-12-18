@@ -14,6 +14,7 @@ from collections import deque
 from werkzeug.exceptions import HTTPException
 
 from common import qrcore
+from common.delay import apply_delay
 
 # Which replica is this? start.sh sets REPLICA_ID to A, B or C.
 REPLICA = os.environ.get("REPLICA_ID", "unknown")
@@ -32,6 +33,8 @@ def assign_request_id():
     g.counted = request.path != "/metrics"
     if g.counted:
         http_in_flight.inc()
+        if request.path != "/health":
+            apply_delay()  # A3 Part D: optional fixed delay on this replica (counted in the timers)
 
 @app.after_request
 def after(resp):

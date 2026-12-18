@@ -99,6 +99,7 @@ static_resources:
     type: STRICT_DNS
     connect_timeout: 2s
     lb_policy: ROUND_ROBIN
+    dns_refresh_rate: 30s
     load_assignment:
       cluster_name: http_replicas
       endpoints:
@@ -135,6 +136,7 @@ static_resources:
     type: STRICT_DNS
     connect_timeout: 2s
     lb_policy: ROUND_ROBIN
+    dns_refresh_rate: 30s
     typed_extension_protocol_options:
       envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
         '@type': type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions

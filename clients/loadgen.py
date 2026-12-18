@@ -60,7 +60,8 @@ def make_grpc_task(timeout):
     import grpc
     import qr_pb2
     import qr_pb2_grpc
-    channel = grpc.insecure_channel(TARGET)  # one connection for the whole run
+    # one connection for the whole run; client-side retries are switched OFF (Part D rule)
+    channel = grpc.insecure_channel(TARGET, options=[("grpc.enable_retries", 0)])
     stub = qr_pb2_grpc.QRServiceStub(channel)
     request = qr_pb2.CreateQrCodeRequest(text=SEED_TEXT, idempotency_key=SEED_KEY)
     stub.CreateQrCode(request, timeout=timeout)  # seed: creates it the first time

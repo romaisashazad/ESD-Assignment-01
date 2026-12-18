@@ -19,6 +19,10 @@ base = yaml.safe_load(open("envoy-a-only.yaml"))
 
 def cluster(name, port, policy, weights, health, http2):
     c = {"name": name, "type": "STRICT_DNS", "connect_timeout": "2s", "lb_policy": policy}
+    if health:
+        # Docker DNS forgets a stopped container, and Envoy would then drop it by DNS alone.
+        # A long DNS refresh makes the ACTIVE HEALTH CHECK the thing that removes and restores B.
+        c["dns_refresh_rate"] = "30s"
     if http2:
         c["typed_extension_protocol_options"] = {
             "envoy.extensions.upstreams.http.v3.HttpProtocolOptions": {
