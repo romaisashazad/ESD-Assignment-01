@@ -9,6 +9,7 @@
 # Results are saved in docs\results\ (one JSON file per run, shares.txt, summary.csv, timeline.txt).
 # At the end it puts everything back to normal (round robin, no delay, B running).
 
+param([switch]$OnlyFailure)   # -OnlyFailure repeats just the B stop/start test (about 4 minutes)
 Set-Location (Split-Path $PSScriptRoot)
 $root = (Get-Location).Path
 $out = Join-Path $root "docs\results"
@@ -49,10 +50,11 @@ function Set-Delay($ms) {
     Write-Host ("[{0}] delay on B = {1} ms" -f (Stamp), $ms) -ForegroundColor Cyan
 }
 
-Remove-Item (Join-Path $out "timeline.txt") -ErrorAction SilentlyContinue
+if (-not $OnlyFailure) { Remove-Item (Join-Path $out "timeline.txt") -ErrorAction SilentlyContinue }
 docker start qr-app-1 qr-app-2 qr-app-3 | Out-Null
 Set-Delay 0
 
+if (-not $OnlyFailure) {
 # ---------- E1: weighted 2:1:1 ----------
 Set-Mode "weighted"
 Run-Load "e1-weighted-http" "http" 60 "weighted 2:1:1"
@@ -67,6 +69,8 @@ Set-Mode "least-request"
 Run-Load "e2-lr-delay-http" "http" 60 "least request, B +300 ms"
 Run-Load "e2-lr-delay-grpc" "grpc" 60 "least request, B +300 ms"
 Set-Delay 0
+
+}
 
 # ---------- E3: failure and recovery with health checks ----------
 Set-Mode "health"
@@ -96,7 +100,8 @@ Set-Delay 0
 # ---------- check the distribution against the Envoy access logs in Elasticsearch ----------
 Write-Host "Waiting 25 s for Filebeat to ship the last Envoy log lines..."
 Start-Sleep -Seconds 25
-$sharesFile = Join-Path $out "shares.txt"
+$suffix = if ($OnlyFailure) { "-e3" } else { "" }
+$sharesFile = Join-Path $out "shares$suffix.txt"
 Remove-Item $sharesFile -ErrorAction SilentlyContinue
 foreach ($r in $rows) {
     $s = ([datetime]"$today $($r.start_utc)").AddSeconds(-2).ToString("yyyy-MM-ddTHH:mm:ssZ")
@@ -125,7 +130,7 @@ foreach ($r in $rows) {
     Add-Content -Path $sharesFile -Value $line
 }
 
-$rows | Export-Csv -Path (Join-Path $out "summary.csv") -NoTypeInformation
+$rows | Export-Csv -Path (Join-Path $out "summary$suffix.csv") -NoTypeInformation
 Write-Host ""
 Write-Host "================ RESULTS ================" -ForegroundColor Green
 $rows | Format-Table label, sent, ok, failed, client_p95_ms, start_utc, end_utc -AutoSize

@@ -12,7 +12,10 @@ import copy
 import yaml
 
 REPLICAS = ["qr-app-1", "qr-app-2", "qr-app-3"]  # A, B, C
-HEALTH = {"timeout": "1s", "interval": "2s", "unhealthy_threshold": 2, "healthy_threshold": 2}
+# no_traffic_interval defaults to 60 s (used until a cluster has carried traffic), so it is set to 2 s too:
+# otherwise a freshly started Envoy would check replicas only once a minute at first.
+HEALTH = {"timeout": "1s", "interval": "2s", "unhealthy_threshold": 2, "healthy_threshold": 2,
+          "no_traffic_interval": "2s", "no_traffic_healthy_interval": "2s"}
 
 base = yaml.safe_load(open("envoy-a-only.yaml"))
 
